@@ -1,0 +1,71 @@
+#include <WiFi.h>
+#include <HTTPClient.h>
+
+const char* ssid = "DESIT S.A";
+const char* password = "Silla253614!";
+
+const char* serverUrl = "http://192.168.1.105:5000/panic";
+
+const int botonPin = 4;
+
+bool estadoAnterior = HIGH;
+
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(botonPin, INPUT_PULLUP);
+
+  WiFi.begin(ssid, password);
+  Serial.print("Conectando a WiFi");
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println("\nConectado!");
+  Serial.print("IP: ");
+  Serial.println(WiFi.localIP());
+}
+
+void loop() {
+  bool estadoActual = digitalRead(botonPin);
+
+  // Detecta cuando se presiona
+  if (estadoAnterior == HIGH && estadoActual == LOW) {
+    Serial.println("BOTON PRESIONADO");
+    enviarPOST();
+  }
+
+  estadoAnterior = estadoActual;
+
+  delay(50);
+}
+
+void enviarPOST() {
+  if (WiFi.status() == WL_CONNECTED) {
+    HTTPClient http;
+
+    http.begin(serverUrl);
+    http.addHeader("Content-Type", "application/json");
+
+    // 🔥 TU TRAMA EXACTA
+    String json = "{";
+    json += "\"trama\":\"EVT;0001;107;0\",";
+    json += "\"protocolo\":\"BSAS\"";
+    json += "}";
+
+    int httpResponseCode = http.POST(json);
+
+    Serial.print("Codigo HTTP: ");
+    Serial.println(httpResponseCode);
+
+    String response = http.getString();
+    Serial.println("Respuesta: " + response);
+
+    http.end();
+
+  } else {
+    Serial.println("WiFi desconectado");
+  }
+}
